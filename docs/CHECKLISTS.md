@@ -22,11 +22,11 @@ the constant named next to the check. All constants are in `RobotConstants.java`
 | 9 | Test 2b: Intake + Transfer | RT pulls balls in. RB pushes toward the flywheel. LT spits a NECTAR out | Flip `INTAKE_REVERSED` / `TRANSFER_REVERSED` |
 | 10 | Test 2a + hand-feed | Find the RPM that scores from each of your 2-3 spots | Write them into `RPM_CLOSE/MID/FAR` and `RPM_AUTO` |
 | 11 | TeleOp shooting | Hold RB: feeds only when READY, rumble on ready. LB force-feeds | Feeds too early or late → `FEED_TOLERANCE` |
-| 12 | Test 3: Turret | X = **~30° LEFT**. (Check this BEFORE dpad left/right) | Right → `TURRET_REVERSED`. ~60° → Axon in 180° mode (see constants) |
-| 13 | Test 3 | A + dpad up/down trims to exactly forward | Copy "Zero offset" into `TURRET_ZERO_OFFSET_DEG` |
+| 12 | Test 3: Turret | X = **~30° LEFT**. (Check this BEFORE dpad left/right) | Right → `TURRET_REVERSED`. Only ~15° → Axon is in 180° mode: reprogram it to 355°, or set `TurretMath.SERVO_RANGE_DEG = 180` (some unit tests assume 355 and will then fail). Until fixed, ±85° commanded is only ~±43° real |
+| 13 | Test 3 | A + dpad up/down trims to exactly forward | Copy "Zero offset" into `TURRET_ZERO_OFFSET_DEG`, then **redeploy and recheck**: the live trim is lost when the app restarts |
 | 14 | Test 3 | dpad left/right: reaches ±85° **without pulling wires**, smooth | Wires tight → lower `TURRET_SOFT_LIMIT_DEG`. Overshoots → lower `TURRET_MAX_DEG_PER_SEC` |
 | 15 | Test 4a: HIVE Vision | Tags 30-45 listed. Upward CELL reads `UP`, downward reads `down`. Aim tx follows the upward CELL | No tags → pipeline / camera tilt / exposure |
-| 16 | Test 4b: Turret Tracking | HIVE near center, robot still, LB on: settles `ON TARGET` in ~1 s | "TURNED AWAY" → Back flips the sign. Copy into `TRACK_SIGN` |
+| 16 | Test 4b: Turret Tracking | HIVE near center, robot still, LB on: settles `ON TARGET` in ~1 s | "TURNED AWAY" → Back flips the sign. Copy into `TRACK_SIGN`, then **redeploy and recheck** (the live flip is lost on restart) |
 | 17 | Auto Red/Blue: Track + Shoot + Leave | Aims, shoots preloads, leaves | Fall back to `Auto: Shoot + Leave` |
 
 After a step passes and the constant is changed: **commit and tag** (`git tag bringup-step-N`).
@@ -84,7 +84,7 @@ After a step passes and the constant is changed: **commit and tag** (`git tag br
 |---|---|---|
 | Turret jumps at START | Normal: Axon's first command goes to its center | Place it forward by hand before the match |
 | Turret moves in INIT | Must never happen (G403) | Report it: something calls setTargetAngle in init |
-| Turns ~2× what's commanded | Axon in 180° mode | Reprogram to 355°, or change `TurretMath.SERVO_RANGE_DEG` |
+| Turns ~½ of what's commanded | Axon in 180° mode | Reprogram to 355°, or set `TurretMath.SERVO_RANGE_DEG = 180` |
 | Doesn't face forward at 0 | Zero offset | Test 3 trim → `TURRET_ZERO_OFFSET_DEG` |
 | Pulls wires | Soft limit too large | Lower `TURRET_SOFT_LIMIT_DEG` |
 | `AT LIMIT: turn the robot` | Target past ±85° | Driver turns the robot |

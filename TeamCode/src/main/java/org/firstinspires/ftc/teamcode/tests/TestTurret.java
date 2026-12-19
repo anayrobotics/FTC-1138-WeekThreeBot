@@ -18,8 +18,8 @@ import org.firstinspires.ftc.teamcode.util.Hw;
  *   Dpad up/down = trim zero offset +1 / -1 deg (copy into TURRET_ZERO_OFFSET_DEG)
  *
  * 1. Direction: X must turn it LEFT (counterclockwise from above). Else flip TURRET_REVERSED.
- * 2. Range: X must turn it ~30 deg. ~60 deg = Axon is in 180 deg mode (see RobotConstants).
- *    Check this BEFORE pressing dpad left/right, or a wrong range can pull the wires.
+ * 2. Range: X must turn it ~30 deg. Only ~15 deg = Axon is in 180 deg mode (see RobotConstants);
+ *    the turret then moves half of what is commanded. Check this BEFORE pressing dpad left/right.
  * 3. Zero: A, then trim until it faces exactly forward. Copy the number into RobotConstants.
  * 4. Speed: dpad left then right. It must follow smoothly and stop when "model" stops.
  *    Lags/overshoots: lower TURRET_MAX_DEG_PER_SEC.

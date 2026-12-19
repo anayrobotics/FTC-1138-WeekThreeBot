@@ -96,7 +96,8 @@ public final class RobotConstants {
     // =====================================================================
     public static final String TURRET = "turret";
     // Axon MK2 travels 355 deg over 500-2500us (TurretMath.SERVO_RANGE_DEG). If "Test 3: Turret"
-    // X (+30) turns ~60 deg, the servo is in 180 deg mode: reprogram it, or change SERVO_RANGE_DEG.
+    // X (+30) turns only ~15 deg, the servo is in 180 deg mode: reprogram it to 355, or set
+    // TurretMath.SERVO_RANGE_DEG = 180 (unit tests assuming 355 will then fail).
     public static final int TURRET_PWM_LOW_US = 500;
     public static final int TURRET_PWM_HIGH_US = 2500;
     // Flip if +angle turns the turret CLOCKWISE seen from above (+ must be counterclockwise / left).
