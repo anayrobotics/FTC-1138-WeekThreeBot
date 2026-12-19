@@ -21,6 +21,7 @@ public class Robot {
     public final Flywheel flywheel;    // null if the flywheel motor is missing
     public final Feeder feeder;        // null if intake or transfer is missing
     public final Turret turret;        // null if the turret servo is missing
+    public final HiveTracker tracker;  // null if Limelight or turret is missing
 
     private final List<LynxModule> hubs;
     private final Map<String, String> status = new LinkedHashMap<>();
@@ -53,6 +54,14 @@ public class Robot {
         try { tu = new Turret(hw); status.put("Turret", "OK"); }
         catch (Exception e) { status.put("Turret", "FAILED " + Hw.reason(e)); }
         turret = tu;
+
+        HiveTracker tr = null;
+        if (tu == null) status.put("Limelight", "OFF (no turret)");
+        else {
+            try { tr = new HiveTracker(hw, tu); status.put("Limelight", "OK"); }
+            catch (Exception e) { status.put("Limelight", "FAILED " + Hw.reason(e)); }
+        }
+        tracker = tr;
     }
 
     /** Call at the top of every loop. */
@@ -76,5 +85,6 @@ public class Robot {
         if (drive != null) drive.stop();
         if (flywheel != null) flywheel.stop();
         if (feeder != null) feeder.stop();
+        if (tracker != null) { tracker.stop(); tracker.stopVision(); }
     }
 }

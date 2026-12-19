@@ -29,11 +29,15 @@ public class AutoShootLeave extends LinearOpMode {
         onStart(robot);
         steps.waitSeconds(AUTO_START_DELAY_S);
         steps.shoot();
+        afterShoot(robot);
         steps.leavePinpoint();
         robot.stop();
     }
 
     protected AutoSteps makeSteps(Robot robot) { return new AutoSteps(this, robot); }
+
+    /** Between shooting and leaving. */
+    protected void afterShoot(Robot robot) {}
 
     /** First thing after START: power the turret (Axon jumps to center, then holds forward). */
     protected void onStart(Robot robot) {

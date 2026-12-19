@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.RobotConstants.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.subsystems.HiveTracker;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 import org.firstinspires.ftc.teamcode.util.Button;
 
@@ -26,6 +27,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  *   Left bumper     FORCE SHOOT (hold): feeds no matter what. Use if the flywheel encoder died.
  *   Right stick X   turret manual (stick right = turret right), stops at +/-85 deg
  *   Options         turret to forward (0 deg)
+ *   Back/Share      toggle HIVE tracking (TeleOp Red/Blue only). Moving the stick turns it off.
+ *                   Aim roughly at the HIVE first: it must be within ~25 deg of where the turret points.
  * Rumbles gamepad 2 when the flywheel reaches speed.
  * Driver counts balls: max 4 POLLEN+NECTAR combined (G407).
  */
@@ -37,7 +40,10 @@ public class TeleOpMain extends OpMode {
     private final Button aBtn = new Button(), bBtn = new Button(), yBtn = new Button(), xBtn = new Button();
     private final Button upBtn = new Button(), downBtn = new Button();
     private boolean wasAtSpeed = false;
-    private final Button turretCenterBtn = new Button();
+    private final Button turretCenterBtn = new Button(), trackBtn = new Button();
+
+    /** null = no alliance chosen: tracking unavailable (plain "TeleOp"). */
+    protected Boolean red() { return null; }
     protected final ElapsedTime loopTimer = new ElapsedTime();
 
     @Override
@@ -142,9 +148,21 @@ public class TeleOpMain extends OpMode {
             telemetry.addLine("!! TURRET DISABLED");
             return;
         }
-        if (turretCenterBtn.pressed(gamepad2.options)) robot.turret.setTargetAngle(0);
-        robot.turret.manual(gamepad2.right_stick_x, dt);
+        HiveTracker tr = red() == null ? null : robot.tracker;
+        boolean stickMoved = Math.abs(gamepad2.right_stick_x) >= TURRET_STICK_DEADBAND;
+        if (tr != null) {
+            if (trackBtn.pressed(gamepad2.back)) { if (tr.isTracking()) tr.stop(); else tr.start(); }
+            if (stickMoved && tr.isTracking()) tr.stop(); // driver takes over
+        }
+        if (turretCenterBtn.pressed(gamepad2.options)) {
+            if (tr != null) tr.stop();
+            robot.turret.setTargetAngle(0);
+        }
+        if (tr == null || !tr.isTracking()) robot.turret.manual(gamepad2.right_stick_x, dt);
+        else tr.update(red());
         robot.turret.addTelemetry(telemetry);
+        if (tr != null) tr.addTelemetry(telemetry);
+        else if (red() != null) telemetry.addLine("!! TRACKING UNAVAILABLE (see Limelight status)");
     }
 
     @Override

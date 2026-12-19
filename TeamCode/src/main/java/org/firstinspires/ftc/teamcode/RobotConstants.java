@@ -113,4 +113,23 @@ public final class RobotConstants {
     public static final double TURRET_TOLERANCE_DEG = 2;
     public static final double TURRET_MANUAL_DEG_PER_SEC = 90;
     public static final double TURRET_STICK_DEADBAND = 0.05;
+
+    // =====================================================================
+    // LAYER 4: LIMELIGHT HIVE TRACKING (MainBot2027 turret-limelight logic)
+    // =====================================================================
+    public static final String LIMELIGHT = "limelight";
+    // Pipeline: AprilTag 36h11, camera tilted UP (HIVE tags face down). Keep exposure LOW:
+    // tags blur and drop out while the turret turns. Shots land left/right: move the crosshair
+    // in the Limelight web UI, not code.
+    public static final int LIMELIGHT_PIPELINE = 0;
+    // Share of each frame's correction applied. Hunts back and forth: lower. Slow to follow: raise (max 1).
+    public static final double TRACK_GAIN = 0.35;
+    // Holds still while aim is within this. Jittery on target: raise.
+    public static final double TRACK_DEADBAND_DEG = 1.5;
+    // +1 / -1. Tracking turns AWAY from the HIVE (telemetry says so and stops): flip it
+    // (Back in Test 4b), after checking TURRET_REVERSED first.
+    public static final double TRACK_SIGN = -1;
+    public static final double TRACK_WRAP_MARGIN_DEG = 15;
+    // No new frame for this long = target lost (frozen/unplugged Limelight looks like this too).
+    public static final long TRACK_MAX_FRAME_AGE_MS = 100;
 }
