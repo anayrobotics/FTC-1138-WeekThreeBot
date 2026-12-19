@@ -13,7 +13,7 @@ that code literally doesn't contain the broken feature.
 |---|---|---|---|
 | `1-drive` | Mecanum drive, Pinpoint, field/robot-centric | `TeleOp`, `Auto: Leave (Timed)`, `Auto: Leave (Pinpoint)` | `Test 1a: Drive Motors`, `Test 1b: Pinpoint` |
 | `2-shooter` | Flywheel, intake/indexer, transfer, gated + force shoot | + `Auto: Shoot + Leave` | + `Test 2a: Flywheel`, `Test 2b: Intake + Transfer` |
-| `3-turret-manual` | Turret servo: manual stick + center button | (turret holds forward in autos) | + `Test 3: Turret` |
+| `3-turret-manual` | Turret servo: manual stick + center button | (turret holds forward in `Auto: Shoot + Leave`; unpowered in the Leave autos) | + `Test 3: Turret` |
 | `4-turret-tracking` | Limelight HIVE tracking (MainBot2027 logic) | + `TeleOp Red/Blue (tracking)`, `Auto Red/Blue: Track + Shoot + Leave` | + `Test 4a: HIVE Vision`, `Test 4b: Turret Tracking` |
 
 `main` = `4-turret-tracking` (everything).
@@ -56,7 +56,7 @@ Back to it later: `git checkout good-before-match-3`.
 ## Why the code is structured this way (debuggability)
 
 - **Isolation:** each subsystem class owns its hardware and knows nothing about the others. Feeder doesn't know about the flywheel, and drive doesn't know about the Pinpoint. The OpMode connects them, so one subsystem's bug stays in that subsystem.
-- **No crash on a missing device:** `Robot` builds each subsystem in its own try/catch. A missing config name gives `FAILED 'turret' (ServoImplEx) not in config` instead of an OpMode crash.
+- **No crash on a missing device:** `Robot` builds each subsystem in its own try/catch. A missing config name gives `FAILED MissingDevice: 'turret' (ServoImplEx) not in config` instead of an OpMode crash.
 - **One Test OpMode per subsystem,** using the same classes and constants as competition code. If the test passes, the subsystem is fine and the bug is in how the OpMode combines things.
 - **Pure logic is unit-tested off the robot:** `TurretMath`, `TurretController`, `HiveAim` and `AngleHistory` (from MainBot2027) have JUnit tests. Run them on the laptop with no robot (below).
 - **Telemetry says what's happening:** drive mode, flywheel actual/target/READY, feeder state (`waiting for flywheel` / `FEEDING` / `FORCE`), turret goal/model, tracking state, loop time.

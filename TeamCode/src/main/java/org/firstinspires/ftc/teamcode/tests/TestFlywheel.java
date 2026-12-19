@@ -40,7 +40,7 @@ public class TestFlywheel extends OpMode {
         if (b.pressed(gamepad1.b)) target = RPM_MID;
         if (y.pressed(gamepad1.y)) target = RPM_FAR;
         if (x.pressed(gamepad1.x)) target = 0;
-        if (up.pressed(gamepad1.dpad_up)) target += RPM_TRIM_STEP;
+        if (up.pressed(gamepad1.dpad_up)) target = Math.min(FLYWHEEL_MAX_RPM, target + RPM_TRIM_STEP);
         if (down.pressed(gamepad1.dpad_down)) target = Math.max(0, target - RPM_TRIM_STEP);
 
         if (gamepad1.left_bumper) fw.testPower(1.0);
