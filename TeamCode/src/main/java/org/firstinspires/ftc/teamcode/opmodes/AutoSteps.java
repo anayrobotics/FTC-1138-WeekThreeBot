@@ -1,0 +1,91 @@
+package org.firstinspires.ftc.teamcode.opmodes;
+
+import static org.firstinspires.ftc.teamcode.RobotConstants.*;
+
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.subsystems.Robot;
+
+/** Building blocks for autos. Each step is self-contained and always ends with motors stopped. */
+public class AutoSteps {
+    private final LinearOpMode op;
+    private final Robot robot;
+
+    public AutoSteps(LinearOpMode op, Robot robot) {
+        this.op = op;
+        this.robot = robot;
+    }
+
+    public void waitSeconds(double s) {
+        ElapsedTime t = new ElapsedTime();
+        while (op.opModeIsActive() && t.seconds() < s) {
+            robot.update();
+            op.telemetry.addData("Phase", "waiting %.1f", s - t.seconds());
+            op.telemetry.update();
+        }
+    }
+
+    /** Zero sensors: drive forward on a timer. */
+    public void leaveTimed() {
+        if (robot.drive == null) return;
+        ElapsedTime t = new ElapsedTime();
+        while (op.opModeIsActive() && t.seconds() < AUTO_TIMED_SECONDS) {
+            robot.drive.driveRobot(AUTO_TIMED_POWER, 0, 0);
+            op.telemetry.addData("Phase", "leave (timed)");
+            op.telemetry.update();
+        }
+        robot.drive.stop();
+    }
+
+    /** Drive the LEAVE move with Pinpoint (P control + heading hold). Falls back to timed. */
+    public void leavePinpoint() {
+        if (robot.drive == null) return;
+        if (!robot.odoReady()) {
+            op.telemetry.log().add("Pinpoint not ready: using timed leave");
+            leaveTimed();
+            return;
+        }
+        robot.update();
+        double sx = robot.odo.xIn(), sy = robot.odo.yIn(), sh = robot.odo.headingRad();
+        double tx = sx + AUTO_LEAVE_FORWARD_IN * Math.cos(sh) - AUTO_LEAVE_LEFT_IN * Math.sin(sh);
+        double ty = sy + AUTO_LEAVE_FORWARD_IN * Math.sin(sh) + AUTO_LEAVE_LEFT_IN * Math.cos(sh);
+
+        ElapsedTime t = new ElapsedTime();
+        while (op.opModeIsActive() && t.seconds() < AUTO_DRIVE_TIMEOUT_S) {
+            robot.update();
+            double h = robot.odo.headingRad();
+            double ex = tx - robot.odo.xIn(), ey = ty - robot.odo.yIn();
+            double dist = Math.hypot(ex, ey);
+            if (dist < AUTO_POS_TOLERANCE_IN) break;
+
+            double fwdErr = ex * Math.cos(h) + ey * Math.sin(h);
+            double leftErr = -ex * Math.sin(h) + ey * Math.cos(h);
+            double hErrDeg = Math.toDegrees(wrap(sh - h));
+
+            double fwd = clip(AUTO_DRIVE_KP * fwdErr, AUTO_DRIVE_MAX_POWER);
+            double left = clip(AUTO_DRIVE_KP * leftErr, AUTO_DRIVE_MAX_POWER);
+            double mag = Math.hypot(fwd, left);
+            if (mag > 0 && mag < AUTO_DRIVE_MIN_POWER) {
+                fwd *= AUTO_DRIVE_MIN_POWER / mag;
+                left *= AUTO_DRIVE_MIN_POWER / mag;
+            }
+            robot.drive.driveRobot(fwd, left, clip(AUTO_HEADING_KP * hErrDeg, 0.3));
+
+            op.telemetry.addData("Phase", "leave (pinpoint)");
+            op.telemetry.addData("Error", "%.1f in  heading %.1f deg", dist, hErrDeg);
+            op.telemetry.update();
+        }
+        robot.drive.stop();
+    }
+
+    static double clip(double v, double max) {
+        return Math.max(-max, Math.min(max, v));
+    }
+
+    static double wrap(double rad) {
+        while (rad > Math.PI) rad -= 2 * Math.PI;
+        while (rad < -Math.PI) rad += 2 * Math.PI;
+        return rad;
+    }
+}
