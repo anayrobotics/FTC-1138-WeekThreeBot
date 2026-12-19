@@ -79,6 +79,44 @@ public class AutoSteps {
         robot.drive.stop();
     }
 
+    /**
+     * Spin up to RPM_AUTO (or timeout), then feed for AUTO_FEED_TIME_S. Feeding pauses whenever the
+     * flywheel drops out of tolerance, unless its encoder looks dead (then it feeds anyway).
+     * Leaves the flywheel and feeder stopped.
+     */
+    public void shoot() {
+        if (robot.flywheel == null || robot.feeder == null) {
+            op.telemetry.log().add("Shooter missing: skipping shoot");
+            return;
+        }
+        robot.flywheel.setTargetRpm(RPM_AUTO);
+        ElapsedTime t = new ElapsedTime();
+        while (op.opModeIsActive() && t.seconds() < AUTO_SPINUP_TIMEOUT_S && !robot.flywheel.atSpeed()) {
+            robot.update();
+            beforeShotLoop();
+            op.telemetry.addData("Phase", "spin up");
+            op.telemetry.addData("Flywheel", "%.0f / %.0f", robot.flywheel.getRpm(), RPM_AUTO);
+            op.telemetry.update();
+        }
+        t.reset();
+        while (op.opModeIsActive() && t.seconds() < AUTO_FEED_TIME_S) {
+            robot.update();
+            beforeShotLoop();
+            boolean ok = robot.flywheel.atSpeed() || robot.flywheel.encoderSuspect();
+            if (ok) robot.feeder.feed(); else robot.feeder.intake(0);
+            op.telemetry.addData("Phase", "feeding");
+            op.telemetry.addData("Flywheel", "%.0f / %.0f %s", robot.flywheel.getRpm(), RPM_AUTO,
+                    robot.flywheel.encoderSuspect() ? "ENCODER DEAD, feeding ungated" : "");
+            op.telemetry.addData("Feeding", ok);
+            op.telemetry.update();
+        }
+        robot.feeder.stop();
+        robot.flywheel.stop();
+    }
+
+    /** Hook for later layers (turret hold/aim) that must run every loop while shooting. */
+    protected void beforeShotLoop() {}
+
     static double clip(double v, double max) {
         return Math.max(-max, Math.min(max, v));
     }

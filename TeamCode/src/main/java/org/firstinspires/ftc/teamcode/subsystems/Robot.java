@@ -18,6 +18,8 @@ import java.util.Map;
 public class Robot {
     public final MecanumDrive drive;   // null if a drive motor is missing
     public final Odometry odo;         // null if Pinpoint is missing
+    public final Flywheel flywheel;    // null if the flywheel motor is missing
+    public final Feeder feeder;        // null if intake or transfer is missing
 
     private final List<LynxModule> hubs;
     private final Map<String, String> status = new LinkedHashMap<>();
@@ -35,6 +37,16 @@ public class Robot {
         try { o = new Odometry(hw); status.put("Pinpoint", "OK"); }
         catch (Exception e) { status.put("Pinpoint", "FAILED " + Hw.reason(e)); }
         odo = o;
+
+        Flywheel f = null;
+        try { f = new Flywheel(hw); status.put("Flywheel", "OK"); }
+        catch (Exception e) { status.put("Flywheel", "FAILED " + Hw.reason(e)); }
+        flywheel = f;
+
+        Feeder fd = null;
+        try { fd = new Feeder(hw); status.put("Feeder", "OK"); }
+        catch (Exception e) { status.put("Feeder", "FAILED " + Hw.reason(e)); }
+        feeder = fd;
     }
 
     /** Call at the top of every loop. */
@@ -55,5 +67,7 @@ public class Robot {
 
     public void stop() {
         if (drive != null) drive.stop();
+        if (flywheel != null) flywheel.stop();
+        if (feeder != null) feeder.stop();
     }
 }

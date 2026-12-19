@@ -47,4 +47,47 @@ public final class RobotConstants {
     public static final double AUTO_TIMED_SECONDS = 1.2;
     // Wait this long after START before moving (let partner go first). 0 = no wait.
     public static final double AUTO_START_DELAY_S = 0.0;
+
+    // =====================================================================
+    // LAYER 2: FLYWHEEL + INTAKE/INDEXER + TRANSFER
+    // =====================================================================
+    public static final String FLYWHEEL = "flywheel";
+    public static final String INTAKE = "intake";      // intake + indexer, one motor
+    public static final String TRANSFER = "transfer";  // indexer -> flywheel
+
+    // Run "Test 2a: Flywheel" / "Test 2b: Intake + Transfer" and flip what spins backwards.
+    public static final boolean FLYWHEEL_REVERSED = false;
+    public static final boolean INTAKE_REVERSED = false;
+    public static final boolean TRANSFER_REVERSED = false;
+
+    // goBILDA Yellow Jacket 1:1 (6000 rpm), 28 encoder ticks per motor rev.
+    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;
+    public static final double FLYWHEEL_MAX_RPM = 6000.0;
+    // Hub velocity PIDF. F = 32767 / (max ticks per second). Slow to recover between shots: raise P.
+    // Oscillates (rpm swings up and down at a steady target): lower P.
+    public static final double FLYWHEEL_P = 3.0;
+    public static final double FLYWHEEL_I = 0.0;
+    public static final double FLYWHEEL_D = 0.0;
+    public static final double FLYWHEEL_F = 32767.0 / (FLYWHEEL_MAX_RPM * FLYWHEEL_TICKS_PER_REV / 60.0);
+
+    // Shot presets. TUNE ON THE FIELD with "Test 2a: Flywheel" (dpad trims live; copy the number here).
+    public static final double RPM_CLOSE = 3000.0;
+    public static final double RPM_MID = 3600.0;
+    public static final double RPM_FAR = 4200.0;
+    public static final double RPM_AUTO = RPM_MID;
+    public static final double RPM_TRIM_STEP = 100.0;
+    // Gated shooting feeds only while |rpm - target| <= target * FEED_TOLERANCE.
+    public static final double FEED_TOLERANCE = 0.07;
+    // Flywheel commanded for this long but reads under ENCODER_DEAD_RPM -> encoder is unplugged.
+    public static final double ENCODER_CHECK_S = 1.5;
+    public static final double ENCODER_DEAD_RPM = 100.0;
+
+    public static final double INTAKE_POWER = 1.0;
+    public static final double OUTTAKE_POWER = -1.0;     // spit out opponent NECTAR / a 5th ball
+    public static final double INDEX_FEED_POWER = 0.8;   // intake/indexer while shooting
+    public static final double TRANSFER_FEED_POWER = 1.0;
+
+    // Auto shooting
+    public static final double AUTO_SPINUP_TIMEOUT_S = 3.0; // feed anyway after this
+    public static final double AUTO_FEED_TIME_S = 4.5;      // long enough to empty the preloads
 }
