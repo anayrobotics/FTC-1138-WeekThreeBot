@@ -35,6 +35,8 @@ public class AutoShootLeave extends LinearOpMode {
 
     protected AutoSteps makeSteps(Robot robot) { return new AutoSteps(this, robot); }
 
-    /** First thing after START (later layers power the turret here). */
-    protected void onStart(Robot robot) {}
+    /** First thing after START: power the turret (Axon jumps to center, then holds forward). */
+    protected void onStart(Robot robot) {
+        if (robot.turret != null) robot.turret.setTargetAngle(0);
+    }
 }

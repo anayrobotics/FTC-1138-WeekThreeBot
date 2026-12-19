@@ -20,6 +20,7 @@ public class Robot {
     public final Odometry odo;         // null if Pinpoint is missing
     public final Flywheel flywheel;    // null if the flywheel motor is missing
     public final Feeder feeder;        // null if intake or transfer is missing
+    public final Turret turret;        // null if the turret servo is missing
 
     private final List<LynxModule> hubs;
     private final Map<String, String> status = new LinkedHashMap<>();
@@ -47,12 +48,18 @@ public class Robot {
         try { fd = new Feeder(hw); status.put("Feeder", "OK"); }
         catch (Exception e) { status.put("Feeder", "FAILED " + Hw.reason(e)); }
         feeder = fd;
+
+        Turret tu = null;
+        try { tu = new Turret(hw); status.put("Turret", "OK"); }
+        catch (Exception e) { status.put("Turret", "FAILED " + Hw.reason(e)); }
+        turret = tu;
     }
 
     /** Call at the top of every loop. */
     public void update() {
         for (LynxModule hub : hubs) hub.clearBulkCache();
         if (odo != null) odo.update();
+        if (turret != null) turret.update();
     }
 
     /** True if Pinpoint exists AND reports READY. */

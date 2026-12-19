@@ -90,4 +90,27 @@ public final class RobotConstants {
     // Auto shooting
     public static final double AUTO_SPINUP_TIMEOUT_S = 3.0; // feed anyway after this
     public static final double AUTO_FEED_TIME_S = 4.5;      // long enough to empty the preloads
+
+    // =====================================================================
+    // LAYER 3: TURRET (Axon MK2 positional, 1:1, no feedback wire). Logic from MainBot2027 turret-limelight.
+    // =====================================================================
+    public static final String TURRET = "turret";
+    // Axon MK2 travels 355 deg over 500-2500us (TurretMath.SERVO_RANGE_DEG). If "Test 3: Turret"
+    // X (+30) turns ~60 deg, the servo is in 180 deg mode: reprogram it, or change SERVO_RANGE_DEG.
+    public static final int TURRET_PWM_LOW_US = 500;
+    public static final int TURRET_PWM_HIGH_US = 2500;
+    // Flip if +angle turns the turret CLOCKWISE seen from above (+ must be counterclockwise / left).
+    public static final boolean TURRET_REVERSED = false;
+    // Servo angle (deg from servo center) where the turret faces forward. Trim with dpad in Test 3.
+    public static final double TURRET_ZERO_OFFSET_DEG = 0;
+    // Wires: never command past this from turret-forward, either side.
+    public static final double TURRET_SOFT_LIMIT_DEG = 85;
+    // Ramp speed. Turret lags/overshoots a long swing: lower it.
+    public static final double TURRET_MAX_DEG_PER_SEC = 150;
+    // The Axon jumps to its center on its first command; the model waits this long for that.
+    public static final long TURRET_FIRST_MOVE_HOLD_MS = 700;
+    public static final long TURRET_SERVO_LAG_MS = 50;
+    public static final double TURRET_TOLERANCE_DEG = 2;
+    public static final double TURRET_MANUAL_DEG_PER_SEC = 90;
+    public static final double TURRET_STICK_DEADBAND = 0.05;
 }

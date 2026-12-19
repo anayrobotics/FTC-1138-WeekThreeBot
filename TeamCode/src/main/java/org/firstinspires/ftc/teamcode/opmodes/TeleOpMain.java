@@ -8,6 +8,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 import org.firstinspires.ftc.teamcode.util.Button;
 
+import com.qualcomm.robotcore.util.ElapsedTime;
+
 /**
  * GAMEPAD 1 (driver)
  *   Left stick      drive              Right stick X   turn
@@ -22,6 +24,8 @@ import org.firstinspires.ftc.teamcode.util.Button;
  *   Dpad up/down    trim current RPM +/-100
  *   Right bumper    SHOOT (hold): feeds only while flywheel is within 7% of target
  *   Left bumper     FORCE SHOOT (hold): feeds no matter what. Use if the flywheel encoder died.
+ *   Right stick X   turret manual (stick right = turret right), stops at +/-85 deg
+ *   Options         turret to forward (0 deg)
  * Rumbles gamepad 2 when the flywheel reaches speed.
  * Driver counts balls: max 4 POLLEN+NECTAR combined (G407).
  */
@@ -33,6 +37,8 @@ public class TeleOpMain extends OpMode {
     private final Button aBtn = new Button(), bBtn = new Button(), yBtn = new Button(), xBtn = new Button();
     private final Button upBtn = new Button(), downBtn = new Button();
     private boolean wasAtSpeed = false;
+    private final Button turretCenterBtn = new Button();
+    protected final ElapsedTime loopTimer = new ElapsedTime();
 
     @Override
     public void init() {
@@ -49,10 +55,21 @@ public class TeleOpMain extends OpMode {
     }
 
     @Override
+    public void start() {
+        // First turret command = Axon jumps to its center now, at START (never in init: G403).
+        if (robot.turret != null) robot.turret.setTargetAngle(0);
+        loopTimer.reset();
+    }
+
+    @Override
     public void loop() {
+        double dt = loopTimer.seconds();
+        loopTimer.reset();
         robot.update();
         driveControls();
         shooterControls();
+        turretControls(dt);
+        telemetry.addData("Loop", "%.0f ms", dt * 1000);
         robot.addStatus(telemetry);
         telemetry.update();
     }
@@ -118,6 +135,16 @@ public class TeleOpMain extends OpMode {
         } else {
             telemetry.addLine("!! FEEDER DISABLED");
         }
+    }
+
+    protected void turretControls(double dt) {
+        if (robot.turret == null) {
+            telemetry.addLine("!! TURRET DISABLED");
+            return;
+        }
+        if (turretCenterBtn.pressed(gamepad2.options)) robot.turret.setTargetAngle(0);
+        robot.turret.manual(gamepad2.right_stick_x, dt);
+        robot.turret.addTelemetry(telemetry);
     }
 
     @Override
