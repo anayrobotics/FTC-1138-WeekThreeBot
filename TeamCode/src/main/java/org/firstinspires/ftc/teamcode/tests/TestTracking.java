@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.util.Hw;
  * Put a HIVE within ~15 deg of the middle, robot STILL, toggle tracking on: it should settle
  * "ON TARGET" in about a second. The first lock-on creeps 2 deg at a time while it checks the sign.
  * Turns AWAY ("TRACKING TURNED AWAY")? Re-check Test 3 step 1, then press Back, toggle off/on.
+ * After copying the working sign into TRACK_SIGN, redeploy and recheck: the live flip is lost on restart.
  * Hunts back and forth: lower TRACK_GAIN. Jitters on target: raise TRACK_DEADBAND_DEG.
  * Overshoots after a big move: raise TURRET_SERVO_LAG_MS. Tags drop while turning: lower exposure.
  */
