@@ -94,7 +94,8 @@ public class AutoSteps {
 
     /**
      * Spin up to RPM_AUTO (or timeout), then feed for AUTO_FEED_TIME_S. Feeding pauses whenever the
-     * flywheel drops out of tolerance, unless its encoder looks dead (then it feeds anyway).
+     * flywheel drops out of tolerance, unless it never got there before the timeout (weak battery:
+     * it settles just under tolerance) or its encoder looks dead: then it feeds anyway.
      * Leaves the flywheel and feeder stopped.
      */
     public void shoot() {
@@ -111,11 +112,13 @@ public class AutoSteps {
             op.telemetry.addData("Flywheel", "%.0f / %.0f", robot.flywheel.getRpm(), RPM_AUTO);
             op.telemetry.update();
         }
+        boolean tooSlow = !robot.flywheel.atSpeed();
+        if (tooSlow) op.telemetry.log().add("Flywheel not at speed after spin-up: feeding anyway");
         t.reset();
         while (op.opModeIsActive() && t.seconds() < AUTO_FEED_TIME_S) {
             robot.update();
             beforeShotLoop();
-            boolean ok = robot.flywheel.atSpeed() || robot.flywheel.encoderSuspect();
+            boolean ok = tooSlow || robot.flywheel.atSpeed() || robot.flywheel.encoderSuspect();
             if (ok) robot.feeder.feed(); else robot.feeder.intake(0);
             op.telemetry.addData("Phase", "feeding");
             op.telemetry.addData("Flywheel", "%.0f / %.0f %s", robot.flywheel.getRpm(), RPM_AUTO,
