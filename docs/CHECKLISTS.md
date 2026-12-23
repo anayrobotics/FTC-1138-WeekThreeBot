@@ -107,5 +107,6 @@ After a step passes and the constant is changed: **commit and tag** (`git tag br
 |---|---|---|
 | Robot doesn't move | Drive `FAILED`, or Pinpoint auto timed out | Check the init screen; use Leave (Timed) |
 | Shoots but doesn't leave | Ran out of 30 s, or Pinpoint target already reached | Shorter `AUTO_FEED_TIME_S`; check direction |
+| Stops partway, log says `Pinpoint lost while leaving` | Pinpoint cable came loose | Reseat I2C; use Leave (Timed) until fixed |
 | Hits partner | Same path | `AUTO_START_DELAY_S`, or change `AUTO_LEAVE_LEFT_IN` |
 | Twitches in the 8 s transition | TeleOp INIT pressed early | Wait until the transition is over (G403) |
