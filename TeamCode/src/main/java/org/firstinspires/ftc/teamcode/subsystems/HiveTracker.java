@@ -86,11 +86,19 @@ public class HiveTracker {
         }
     }
 
+    /**
+     * Tag rotation about the camera axis: ~0 = right-side up, ~180 = upside down. Limelight sends
+     * camera-space angles as pitch, yaw, roll, but the SDK's Pose3D reads them as roll, pitch, yaw:
+     * Limelight's roll comes out of getYaw(), and getRoll() is really the pitch.
+     */
+    public static double roll(LLResultTypes.FiducialResult f) {
+        return f.getTargetPoseCameraSpace().getOrientation().getYaw(AngleUnit.DEGREES);
+    }
+
     private double hiveTx(LLResult r, boolean red) {
         List<HiveAim.Tag> tags = new ArrayList<>();
         for (LLResultTypes.FiducialResult f : r.getFiducialResults()) {
-            double roll = f.getTargetPoseCameraSpace().getOrientation().getRoll(AngleUnit.DEGREES);
-            tags.add(new HiveAim.Tag(f.getFiducialId(), f.getTargetXDegrees(), roll));
+            tags.add(new HiveAim.Tag(f.getFiducialId(), f.getTargetXDegrees(), roll(f)));
         }
         return aim.aimTx(tags, red);
     }

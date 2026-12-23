@@ -25,7 +25,7 @@ the constant named next to the check. All constants are in `RobotConstants.java`
 | 12 | Test 3: Turret | X = **~30° LEFT**. (Check this BEFORE dpad left/right) | Right → `TURRET_REVERSED`. Only ~15° → Axon is in 180° mode: reprogram it to 355°, or set `TurretMath.SERVO_RANGE_DEG = 180` (some unit tests assume 355 and will then fail). Until fixed, ±85° commanded is only ~±43° real |
 | 13 | Test 3 | A + dpad up/down trims to exactly forward | Copy "Zero offset" into `TURRET_ZERO_OFFSET_DEG`, then **redeploy and recheck**: the live trim is lost when the app restarts |
 | 14 | Test 3 | dpad left/right: reaches ±85° **without pulling wires**, smooth | Wires tight → lower `TURRET_SOFT_LIMIT_DEG`. Overshoots → lower `TURRET_MAX_DEG_PER_SEC` |
-| 15 | Test 4a: HIVE Vision | Tags 30-45 listed. Upward CELL reads `UP`, downward reads `down`. Aim tx follows the upward CELL | No tags → pipeline / camera tilt / exposure |
+| 15 | Test 4a: HIVE Vision | Tags 30-45 listed. Upward CELL reads `UP`, downward reads `down`. Aim tx follows the upward CELL. Turn a tag upside down in front of the camera: `UP` must change to `down` | Always `UP` → turn on Full 3D in the pipeline. No tags → pipeline / camera tilt / exposure |
 | 16 | Test 4b: Turret Tracking | HIVE near center, robot still, LB on: settles `ON TARGET` in ~1 s | "TURNED AWAY" → Back flips the sign. Copy into `TRACK_SIGN`, then **redeploy and recheck** (the live flip is lost on restart) |
 | 17 | Auto Red/Blue: Track + Shoot + Leave | Aims, shoots preloads, leaves | Fall back to `Auto: Shoot + Leave` |
 
@@ -94,7 +94,7 @@ After a step passes and the constant is changed: **commit and tag** (`git tag br
 |---|---|---|
 | `TRACKING TURNED AWAY ... stopped` | Wrong `TRACK_SIGN` (or `TURRET_REVERSED`) | Test 3 step 12 first, then Back in Test 4b; copy the sign |
 | `Hive not in view` | HIVE > ~25° from the turret, wrong pipeline, camera tilt | Aim roughly with the stick first; Test 4a |
-| Locks onto the downward CELL | Roll filter not working at this mount | Test 4a: check UP/down labels |
+| Locks onto the downward CELL | Full 3D off in the pipeline, or roll filter wrong at this mount | Test 4a: check UP/down labels with an upside-down tag |
 | Hunts back and forth | Gain too high | Lower `TRACK_GAIN` |
 | Jitters when on target | Deadband too small | Raise `TRACK_DEADBAND_DEG` |
 | Overshoots after a big move | Servo lag | Raise `TURRET_SERVO_LAG_MS` |

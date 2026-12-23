@@ -93,7 +93,7 @@ public class AutoSteps {
     }
 
     /**
-     * Spin up to RPM_AUTO (or timeout), then feed for AUTO_FEED_TIME_S. Feeding pauses whenever the
+     * Spin up to RPM_AUTO and aim (or timeout), then feed for AUTO_FEED_TIME_S. Feeding pauses whenever the
      * flywheel drops out of tolerance, unless it never got there before the timeout (weak battery:
      * it settles just under tolerance) or its encoder looks dead: then it feeds anyway.
      * Leaves the flywheel and feeder stopped.
@@ -105,7 +105,8 @@ public class AutoSteps {
         }
         robot.flywheel.setTargetRpm(RPM_AUTO);
         ElapsedTime t = new ElapsedTime();
-        while (op.opModeIsActive() && t.seconds() < AUTO_SPINUP_TIMEOUT_S && !robot.flywheel.atSpeed()) {
+        while (op.opModeIsActive() && t.seconds() < AUTO_SPINUP_TIMEOUT_S
+                && !(robot.flywheel.atSpeed() && aimReady())) {
             robot.update();
             beforeShotLoop();
             op.telemetry.addData("Phase", "spin up");
@@ -132,6 +133,9 @@ public class AutoSteps {
 
     /** Hook for later layers (turret hold/aim) that must run every loop while shooting. */
     protected void beforeShotLoop() {}
+
+    /** Hook for tracking: false holds the first shot, up to AUTO_SPINUP_TIMEOUT_S. */
+    protected boolean aimReady() { return true; }
 
     static double clip(double v, double max) {
         return Math.max(-max, Math.min(max, v));

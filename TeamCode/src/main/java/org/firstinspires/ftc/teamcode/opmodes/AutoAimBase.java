@@ -16,6 +16,12 @@ public abstract class AutoAimBase extends AutoShootLeave {
                     robot.tracker.addTelemetry(telemetry);
                 }
             }
+
+            // atTarget() too: the HIVE can cross the crosshair while the turret is still swinging
+            @Override
+            protected boolean aimReady() {
+                return robot.tracker == null || (robot.tracker.onTarget() && robot.turret.atTarget());
+            }
         };
     }
 

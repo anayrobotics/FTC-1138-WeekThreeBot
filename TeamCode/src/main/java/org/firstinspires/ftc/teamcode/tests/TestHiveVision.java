@@ -8,8 +8,8 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.HiveAim;
+import org.firstinspires.ftc.teamcode.subsystems.HiveTracker;
 import org.firstinspires.ftc.teamcode.util.Hw;
 
 import java.util.ArrayList;
@@ -54,7 +54,7 @@ public class TestHiveVision extends OpMode {
         List<HiveAim.Tag> tags = new ArrayList<>();
         for (LLResultTypes.FiducialResult f : r.getFiducialResults()) {
             int id = f.getFiducialId();
-            double roll = f.getTargetPoseCameraSpace().getOrientation().getRoll(AngleUnit.DEGREES);
+            double roll = HiveTracker.roll(f);
             tags.add(new HiveAim.Tag(id, f.getTargetXDegrees(), roll));
             String cell = id >= 30 && id <= 45 ? CELLS[(id - 30) / 4] : "not HIVE";
             telemetry.addData("tag " + id, "%s  tx %.1f  ty %.1f  roll %.0f  %s", cell,
