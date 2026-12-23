@@ -38,22 +38,35 @@ public class AutoSteps {
         robot.drive.stop();
     }
 
-    /** Drive the LEAVE move with Pinpoint (P control + heading hold). Falls back to timed. */
+    /** Drive the LEAVE move with Pinpoint (P control + heading hold). Falls back to timed if Pinpoint isn't READY at the start; stops if it is lost on the way. */
     public void leavePinpoint() {
         if (robot.drive == null) return;
+        robot.update();
         if (!robot.odoReady()) {
             op.telemetry.log().add("Pinpoint not ready: using timed leave");
             leaveTimed();
             return;
         }
-        robot.update();
         double sx = robot.odo.xIn(), sy = robot.odo.yIn(), sh = robot.odo.headingRad();
         double tx = sx + AUTO_LEAVE_FORWARD_IN * Math.cos(sh) - AUTO_LEAVE_LEFT_IN * Math.sin(sh);
         double ty = sy + AUTO_LEAVE_FORWARD_IN * Math.sin(sh) + AUTO_LEAVE_LEFT_IN * Math.cos(sh);
 
-        ElapsedTime t = new ElapsedTime();
+        ElapsedTime t = new ElapsedTime(), sinceReady = new ElapsedTime();
         while (op.opModeIsActive() && t.seconds() < AUTO_DRIVE_TIMEOUT_S) {
             robot.update();
+            // An unplugged Pinpoint reads (0, 0), which looks like "24 in to go" forever. Never drive
+            // on a reading that isn't READY; ride out a glitch, give up if it lasts.
+            if (!robot.odoReady()) {
+                robot.drive.stop();
+                if (sinceReady.seconds() > AUTO_PINPOINT_LOST_S) {
+                    op.telemetry.log().add("Pinpoint lost while leaving: stopped");
+                    break;
+                }
+                op.telemetry.addData("Phase", "leave: Pinpoint not ready");
+                op.telemetry.update();
+                continue;
+            }
+            sinceReady.reset();
             double h = robot.odo.headingRad();
             double ex = tx - robot.odo.xIn(), ey = ty - robot.odo.yIn();
             double dist = Math.hypot(ex, ey);
@@ -81,7 +94,8 @@ public class AutoSteps {
 
     /**
      * Spin up to RPM_AUTO (or timeout), then feed for AUTO_FEED_TIME_S. Feeding pauses whenever the
-     * flywheel drops out of tolerance, unless its encoder looks dead (then it feeds anyway).
+     * flywheel drops out of tolerance, unless it never got there before the timeout (weak battery:
+     * it settles just under tolerance) or its encoder looks dead: then it feeds anyway.
      * Leaves the flywheel and feeder stopped.
      */
     public void shoot() {
@@ -98,11 +112,13 @@ public class AutoSteps {
             op.telemetry.addData("Flywheel", "%.0f / %.0f", robot.flywheel.getRpm(), RPM_AUTO);
             op.telemetry.update();
         }
+        boolean tooSlow = !robot.flywheel.atSpeed();
+        if (tooSlow) op.telemetry.log().add("Flywheel not at speed after spin-up: feeding anyway");
         t.reset();
         while (op.opModeIsActive() && t.seconds() < AUTO_FEED_TIME_S) {
             robot.update();
             beforeShotLoop();
-            boolean ok = robot.flywheel.atSpeed() || robot.flywheel.encoderSuspect();
+            boolean ok = tooSlow || robot.flywheel.atSpeed() || robot.flywheel.encoderSuspect();
             if (ok) robot.feeder.feed(); else robot.feeder.intake(0);
             op.telemetry.addData("Phase", "feeding");
             op.telemetry.addData("Flywheel", "%.0f / %.0f %s", robot.flywheel.getRpm(), RPM_AUTO,

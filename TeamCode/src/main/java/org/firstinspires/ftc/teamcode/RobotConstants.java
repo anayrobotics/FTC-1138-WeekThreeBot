@@ -42,6 +42,8 @@ public final class RobotConstants {
     public static final double AUTO_HEADING_KP = 0.02;  // power per degree of error
     public static final double AUTO_POS_TOLERANCE_IN = 1.5;
     public static final double AUTO_DRIVE_TIMEOUT_S = 4.0;
+    // Pinpoint not READY for this long during the LEAVE move = lost: stop instead of driving blind.
+    public static final double AUTO_PINPOINT_LOST_S = 0.25;
     // "Auto: Leave (Timed)" and the Pinpoint fallback: forward at this power for this long.
     public static final double AUTO_TIMED_POWER = 0.4;
     public static final double AUTO_TIMED_SECONDS = 1.2;

@@ -33,8 +33,9 @@ public class Flywheel {
         if (r == targetRpm) return; // NaN (after testPower) never equals, so it always re-sends
         if (!(targetRpm > 0)) sinceCommanded.reset();
         targetRpm = r;
-        if (r == 0) motor.setPower(0);
-        else motor.setVelocity(r * FLYWHEEL_TICKS_PER_REV / 60.0);
+        // Off is also a velocity: the SDK drops a setPower(0) sent within 0.5 s of the last one, even
+        // if setVelocity ran in between, which would leave the flywheel spinning.
+        motor.setVelocity(r * FLYWHEEL_TICKS_PER_REV / 60.0); // back to RUN_USING_ENCODER by itself
     }
 
     public double getTargetRpm() { return targetRpm; }
@@ -59,8 +60,10 @@ public class Flywheel {
     /** Test only: raw power, bypasses velocity control. */
     public void testPower(double power) {
         targetRpm = Double.NaN; // "raw mode": the next setTargetRpm always takes effect
+        // In RUN_USING_ENCODER, setPower(1) is only a velocity target of 85% of the configured max.
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motor.setPower(power);
     }
 
-    public void stop() { setTargetRpm(0); motor.setPower(0); }
+    public void stop() { targetRpm = 0; motor.setVelocity(0); }
 }
