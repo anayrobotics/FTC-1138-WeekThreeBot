@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.RobotConstants.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.subsystems.HiveTracker;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
@@ -46,9 +47,16 @@ public class TeleOpMain extends OpMode {
     protected Boolean red() { return null; }
     protected final ElapsedTime loopTimer = new ElapsedTime();
 
+    protected boolean slowDrive() { return gamepad1.right_bumper; }
+    protected Gamepad shooterPad() { return gamepad2; }
+    protected double turretStick() { return gamepad2.right_stick_x; }
+    protected boolean centerTurret() { return gamepad2.options; }
+    protected boolean toggleTracking() { return gamepad2.back; }
+
     @Override
     public void init() {
         robot = new Robot(hardwareMap);
+        if (robot.flywheel != null) robot.flywheel.stop();
         // Do NOT reset Pinpoint here: keep heading from Auto. Nothing moves in init (G403).
     }
 
@@ -62,6 +70,8 @@ public class TeleOpMain extends OpMode {
 
     @Override
     public void start() {
+        if (robot.flywheel != null) robot.flywheel.stop();
+        syncFlywheelPresets(shooterPad());
         // First turret command = Axon jumps to its center now, at START (never in init: G403).
         if (robot.turret != null) robot.turret.setTargetAngle(0);
         loopTimer.reset();
@@ -88,7 +98,7 @@ public class TeleOpMain extends OpMode {
         if (modeBtn.pressed(gamepad1.back)) fieldCentric = !fieldCentric;
         if (resetHeadingBtn.pressed(gamepad1.options) && robot.odo != null) robot.odo.resetHeading();
 
-        double s = gamepad1.right_bumper ? DRIVE_SLOW_SCALE : 1.0;
+        double s = slowDrive() ? DRIVE_SLOW_SCALE : 1.0;
         double forward = -gamepad1.left_stick_y * s;
         double left = -gamepad1.left_stick_x * s;
         double turn = -gamepad1.right_stick_x * s;
@@ -101,19 +111,31 @@ public class TeleOpMain extends OpMode {
         if (robot.odo != null) telemetry.addData("Heading", "%.1f deg", robot.odo.headingDeg());
     }
 
+    // Record already-held buttons without treating them as new presses.
+    void syncFlywheelPresets(Gamepad pad) {
+        aBtn.pressed(pad.a);
+        bBtn.pressed(pad.b);
+        yBtn.pressed(pad.y);
+    }
+
+    double flywheelTargetRpm(Gamepad pad, double rpm) {
+        if (pad.start) syncFlywheelPresets(pad); // Ignore gamepad assignment (Start+A/B).
+        if (aBtn.pressed(pad.a)) rpm = RPM_CLOSE;
+        if (bBtn.pressed(pad.b)) rpm = RPM_MID;
+        if (yBtn.pressed(pad.y)) rpm = RPM_FAR;
+        if (xBtn.pressed(pad.x)) rpm = 0;
+        if (upBtn.pressed(pad.dpad_up) && rpm > 0) rpm += RPM_TRIM_STEP;
+        if (downBtn.pressed(pad.dpad_down) && rpm > 0) rpm = Math.max(RPM_TRIM_STEP, rpm - RPM_TRIM_STEP);
+        return rpm;
+    }
+
     protected void shooterControls() {
+        Gamepad pad = shooterPad();
         if (robot.flywheel != null) {
-            double rpm = robot.flywheel.getTargetRpm();
-            if (aBtn.pressed(gamepad2.a)) rpm = RPM_CLOSE;
-            if (bBtn.pressed(gamepad2.b)) rpm = RPM_MID;
-            if (yBtn.pressed(gamepad2.y)) rpm = RPM_FAR;
-            if (xBtn.pressed(gamepad2.x)) rpm = 0;
-            if (upBtn.pressed(gamepad2.dpad_up) && rpm > 0) rpm += RPM_TRIM_STEP;
-            if (downBtn.pressed(gamepad2.dpad_down) && rpm > 0) rpm = Math.max(RPM_TRIM_STEP, rpm - RPM_TRIM_STEP);
-            robot.flywheel.setTargetRpm(rpm);
+            robot.flywheel.setTargetRpm(flywheelTargetRpm(pad, robot.flywheel.getTargetRpm()));
 
             boolean atSpeed = robot.flywheel.atSpeed();
-            if (atSpeed && !wasAtSpeed) gamepad2.rumble(150);
+            if (atSpeed && !wasAtSpeed) pad.rumble(150);
             wasAtSpeed = atSpeed;
             telemetry.addData("Flywheel", "%.0f / %.0f rpm %s", robot.flywheel.getRpm(),
                     robot.flywheel.getTargetRpm(), atSpeed ? "READY" : "");
@@ -124,18 +146,18 @@ public class TeleOpMain extends OpMode {
         }
 
         if (robot.feeder != null) {
-            boolean gatedOk = gamepad2.right_bumper && robot.flywheel != null && robot.flywheel.atSpeed();
-            boolean force = gamepad2.left_bumper;
+            boolean gatedOk = pad.right_bumper && robot.flywheel != null && robot.flywheel.atSpeed();
+            boolean force = pad.left_bumper;
             String feedState;
             if (gatedOk || force) {
                 robot.feeder.feed();
                 feedState = force ? "FORCE" : "FEEDING";
             } else {
                 double p = 0;
-                if (gamepad2.right_trigger > 0.2) p = INTAKE_POWER;
-                else if (gamepad2.left_trigger > 0.2) p = OUTTAKE_POWER;
+                if (pad.right_trigger > 0.2) p = INTAKE_POWER;
+                else if (pad.left_trigger > 0.2) p = OUTTAKE_POWER;
                 robot.feeder.intake(p);
-                feedState = gamepad2.right_bumper ? "waiting for flywheel" : (p > 0 ? "intake" : p < 0 ? "outtake" : "idle");
+                feedState = pad.right_bumper ? "waiting for flywheel" : (p > 0 ? "intake" : p < 0 ? "outtake" : "idle");
             }
             telemetry.addData("Feeder", feedState);
         } else {
@@ -149,16 +171,17 @@ public class TeleOpMain extends OpMode {
             return;
         }
         HiveTracker tr = red() == null ? null : robot.tracker;
-        boolean stickMoved = Math.abs(gamepad2.right_stick_x) >= TURRET_STICK_DEADBAND;
+        double stick = turretStick();
+        boolean stickMoved = Math.abs(stick) >= TURRET_STICK_DEADBAND;
         if (tr != null) {
-            if (trackBtn.pressed(gamepad2.back)) { if (tr.isTracking()) tr.stop(); else tr.start(); }
+            if (trackBtn.pressed(toggleTracking())) { if (tr.isTracking()) tr.stop(); else tr.start(); }
             if (stickMoved && tr.isTracking()) tr.stop(); // driver takes over
         }
-        if (turretCenterBtn.pressed(gamepad2.options)) {
+        if (turretCenterBtn.pressed(centerTurret())) {
             if (tr != null) tr.stop();
             robot.turret.setTargetAngle(0);
         }
-        if (tr == null || !tr.isTracking()) robot.turret.manual(gamepad2.right_stick_x, dt);
+        if (tr == null || !tr.isTracking()) robot.turret.manual(stick, dt);
         else tr.update(red());
         robot.turret.addTelemetry(telemetry);
         if (tr != null) tr.addTelemetry(telemetry);
